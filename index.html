@@ -43,7 +43,19 @@
 
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        // La page s'affiche depuis la copie hors ligne, puis la nouvelle version se
+        // télécharge en arrière-plan. Quand elle prend la main, on recharge une fois :
+        // sans ça, une mise à jour n'apparaissait qu'à l'ouverture suivante.
+        const dejaControlee = !!navigator.serviceWorker.controller;
+        let recharge = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!dejaControlee || recharge) return;
+          recharge = true;
+          location.reload();
+        });
+        window.addEventListener('load', () =>
+          navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {}),
+        );
       }
     </script>
 </body>
